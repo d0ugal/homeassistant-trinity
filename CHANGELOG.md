@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.1](https://github.com/d0ugal/homeassistant-trinity/compare/v1.12.0...v1.12.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* restore the default image as it was shown ([cc8231d](https://github.com/d0ugal/homeassistant-trinity/commit/cc8231d01f126263da1547886eadb46123fb9029))
+
 ## [1.12.0](https://github.com/d0ugal/homeassistant-trinity/compare/v1.11.0...v1.12.0) (2026-05-18)
 
 
