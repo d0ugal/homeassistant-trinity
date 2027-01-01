@@ -70,7 +70,12 @@ class TrinityCoordinator:
         self._default_attrs = stored.get("attrs", {})
         if self._default_mode:
             _LOGGER.info("Replaying persisted default: %s", self._default_mode)
-            await self._replay_default()
+            try:
+                await self._replay_default()
+            except Exception as exc:
+                # For example an image file that has since been deleted. It must
+                # not stop the integration from loading.
+                _LOGGER.warning("Could not replay %s: %s", self._default_mode, exc)
 
     async def _save(self) -> None:
         await self._store.async_save(
@@ -131,6 +136,8 @@ class TrinityCoordinator:
                     set_default=False,
                     line1=attrs.get("line1"),
                     line2=attrs.get("line2"),
+                    position=attrs.get("position", "top"),
+                    fit=attrs.get("fit", "cover"),
                 )
 
     # ------------------------------------------------------------------
@@ -288,6 +295,10 @@ class TrinityCoordinator:
             pass
         finally:
             stop_event.set()
+            # Without a first frame the stream it was to replace is still
+            # running, and nothing else can stop it.
+            if bridge and not bridge.done():
+                bridge.cancel()
             if self._stream_task is this_task:
                 self._stream_task = None
                 await self._reset_crop()
@@ -436,16 +447,14 @@ class TrinityCoordinator:
 
         if set_default and not display_for:
             self._default_mode = DISPLAY_MODE_IMAGE
-            if path:
-                self._default_attrs = {"path": path, "line1": line1, "line2": line2}
-            elif url:
-                self._default_attrs = {"url": url, "line1": line1, "line2": line2}
-            else:
-                self._default_attrs = {
-                    "entity_id": entity_id,
-                    "line1": line1,
-                    "line2": line2,
-                }
+            source = {"path": path} if path else {"url": url} if url else {"entity_id": entity_id}
+            self._default_attrs = {
+                **source,
+                "line1": line1,
+                "line2": line2,
+                "position": position,
+                "fit": fit,
+            }
             await self._save()
 
         if display_for:
